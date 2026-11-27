@@ -22,24 +22,23 @@ jobs:
             node --version
             go version
             echo "--- C benchmark: primes up to 10000000 ---"
-            cat > /tmp/primes.c <<'EOF'
-            #include <stdio.h>
-            #include <stdlib.h>
-            #include <string.h>
-            int main(void){
-              const int N = 10000000;
-              char *is_composite = calloc(N+1, 1);
-              long count = 0;
-              for (int i = 2; i <= N; i++) {
-                if (!is_composite[i]) {
-                  count++;
-                  if ((long)i * i <= N) for (long j = (long)i*i; j <= N; j += i) is_composite[j] = 1;
-                }
-              }
-              printf("primes up to %d: %ld\n", N, count);
-              return 0;
-            }
-            EOF
+            printf '%s\n' \
+              '#include <stdio.h>' \
+              '#include <stdlib.h>' \
+              '#include <string.h>' \
+              'int main(void){' \
+              '  const int N = 10000000;' \
+              '  char *is_composite = calloc(N+1, 1);' \
+              '  long count = 0;' \
+              '  for (int i = 2; i <= N; i++) {' \
+              '    if (!is_composite[i]) {' \
+              '      count++;' \
+              '      if ((long)i * i <= N) for (long j = (long)i*i; j <= N; j += i) is_composite[j] = 1;' \
+              '    }' \
+              '  }' \
+              '  printf("primes up to %d: %ld\n", N, count);' \
+              '  return 0;' \
+              '}' > /tmp/primes.c
             S=$(date +%s%N); gcc -O2 -o /tmp/primes /tmp/primes.c; E=$(date +%s%N)
             echo "gcc compile elapsed_ms: $(( (E-S)/1000000 ))"
             S=$(date +%s%N); /tmp/primes; E=$(date +%s%N)
