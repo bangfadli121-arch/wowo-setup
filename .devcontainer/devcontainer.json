@@ -1,0 +1,1 @@
+{"image":"mcr.microsoft.com/devcontainers/base:ubuntu","name":"wowo-setup","postCreateCommand":"bash setup.sh"}
