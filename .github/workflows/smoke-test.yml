@@ -1,0 +1,58 @@
+name: smoke-test
+on:
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Runner specs + benchmark
+        run: |
+          set -eo pipefail
+          mkdir -p results
+          START=$(date +%s)
+          {
+            echo "== runner specs (UTC $(date -u '+%Y-%m-%d %H:%M:%S')) =="
+            echo "nproc: $(nproc)"
+            echo "--- free -h ---"; free -h
+            echo "--- df -h / ---"; df -h /
+            echo "--- versions ---"
+            python3 --version
+            node --version
+            go version
+            echo "--- C benchmark: primes up to 10000000 ---"
+            cat > /tmp/primes.c <<'EOF'
+            #include <stdio.h>
+            #include <stdlib.h>
+            #include <string.h>
+            int main(void){
+              const int N = 10000000;
+              char *is_composite = calloc(N+1, 1);
+              long count = 0;
+              for (int i = 2; i <= N; i++) {
+                if (!is_composite[i]) {
+                  count++;
+                  if ((long)i * i <= N) for (long j = (long)i*i; j <= N; j += i) is_composite[j] = 1;
+                }
+              }
+              printf("primes up to %d: %ld\n", N, count);
+              return 0;
+            }
+            EOF
+            S=$(date +%s%N); gcc -O2 -o /tmp/primes /tmp/primes.c; E=$(date +%s%N)
+            echo "gcc compile elapsed_ms: $(( (E-S)/1000000 ))"
+            S=$(date +%s%N); /tmp/primes; E=$(date +%s%N)
+            echo "primes run elapsed_ms: $(( (E-S)/1000000 ))"
+            echo "--- Python benchmark: sum of squares 0..9999999 ---"
+            S=$(date +%s%N); python3 -c "print(sum(i*i for i in range(10000000)))"; E=$(date +%s%N)
+            echo "python elapsed_ms: $(( (E-S)/1000000 ))"
+          } | tee results/smoke-result.txt
+          END=$(date +%s)
+          echo "elapsed_seconds: $((END-START))" | tee -a results/smoke-result.txt
+      - name: Upload result artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-result
+          path: results/smoke-result.txt
+          retention-days: 7
